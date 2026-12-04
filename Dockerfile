@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk AS gdal-build
+FROM eclipse-temurin:8-jdk-jammy AS gdal-build
 
 ARG GDAL_VERSION=3.6.2
 
@@ -21,24 +21,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libzstd-dev \
     liblzma-dev \
     libopenjp2-7-dev \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
 ENV JAVA_HOME=/opt/java/openjdk
 
 WORKDIR /build
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && curl -fL \
-       "https://download.osgeo.org/gdal/${GDAL_VERSION}/gdal-${GDAL_VERSION}.tar.gz" \
-       -o gdal.tar.gz \
+RUN curl -fL \
+    "https://download.osgeo.org/gdal/${GDAL_VERSION}/gdal-${GDAL_VERSION}.tar.gz" \
+    -o gdal.tar.gz \
     && tar -xzf gdal.tar.gz \
-    && rm gdal.tar.gz \
-    && rm -rf /var/lib/apt/lists/*
+    && rm gdal.tar.gz
 
 WORKDIR /build/gdal-${GDAL_VERSION}
 
 RUN cmake -S . -B build \
     -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_INSTALL_PREFIX=/usr/local \
     -DBUILD_JAVA_BINDINGS=ON \
     -DBUILD_PYTHON_BINDINGS=OFF \
@@ -47,7 +47,7 @@ RUN cmake -S . -B build \
     -DBUILD_TESTING=OFF \
     && cmake --build build --parallel 2 \
     && cmake --install build \
-    && test -n "$(find /usr/local -name 'gdal.jar' -print -quit)" \
+    && test -n "$(find /usr/local -name 'gdal-*.jar' -print -quit)" \
     && test -n "$(find /usr/local -name 'libgdalalljni.so' -print -quit)"
 
 FROM maven:3.9-eclipse-temurin-21 AS app-build
@@ -59,38 +59,21 @@ COPY src ./src
 
 RUN mvn clean package -DskipTests
 
-FROM eclipse-temurin:21-jre AS runtime
+FROM tomcat:11.0.21-jdk21-temurin AS runtime
 
-ARG TOMCAT_VERSION=11.0.21
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    libgdal32 \
-    gdal-data \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN curl -fL \
-    "https://archive.apache.org/dist/tomcat/tomcat-11/v${TOMCAT_VERSION}/bin/apache-tomcat-${TOMCAT_VERSION}.tar.gz" \
-    -o /tmp/tomcat.tar.gz \
-    && mkdir -p /opt/tomcat \
-    && tar -xzf /tmp/tomcat.tar.gz \
-       --strip-components=1 \
-       -C /opt/tomcat \
-    && rm /tmp/tomcat.tar.gz
+RUN rm -rf /usr/local/tomcat/webapps/*
 
 COPY --from=gdal-build /usr/local /usr/local
 
 RUN ldconfig
 
-ENV LD_LIBRARY_PATH="/usr/local/lib:/usr/local/lib/jni:/usr/local/share/java"
-
+ENV LD_LIBRARY_PATH=/usr/local/lib:/usr/local/lib/jni:/usr/local/share/java
 ENV JAVA_OPTS="-Djava.library.path=/usr/local/lib:/usr/local/lib/jni:/usr/local/share/java"
+ENV GDAL_DATA=/usr/local/share/gdal
 
-COPY --from=app-build /app/target/*.war \
-    /opt/tomcat/webapps/forest-analysis.war
+COPY --from=app-build /app/target/spruce-doctor-forest-analysis-0.0.1.war \
+    /usr/local/tomcat/webapps/ROOT.war
 
 EXPOSE 8080
 
-WORKDIR /opt/tomcat
-
-CMD ["bin/catalina.sh", "run"]
+CMD ["catalina.sh", "run"]

@@ -9,6 +9,7 @@ import jakarta.servlet.annotation.WebListener;
 import presentation.commands.*;
 import presentation.routing.ApiRouter;
 import presentation.routing.IApiRouter;
+import services.analysis.ForestAnalysisService;
 import services.analysis.IForestAnalysisService;
 import services.source.AnalysisDataClient;
 import services.source.IAnalysisDataClient;
@@ -37,6 +38,9 @@ public class AppInitListener implements ServletContextListener {
                             app.get(Configurator.class),
                             app.get(ObjectMapper.class))
             );
+
+            app.addSingleton(IForestAnalysisService.class,
+                    new ForestAnalysisService());
 
             // Commands
             app.addSingleton(
