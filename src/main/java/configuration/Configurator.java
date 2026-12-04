@@ -2,17 +2,12 @@ package configuration;
 
 public class Configurator {
 
-    public static final String MAIN_API_URL =
-            getEnv("MAIN_API_URL", "http://web-api:8080");
+    public final String MAIN_API_URL =
+            System.getenv("MAIN_API_URL");
 
-    public static final String ANALYSIS_STORAGE_PATH =
-            getEnv("ANALYSIS_STORAGE_PATH", "/app/analysis-results");
+    public final String ANALYSIS_STORAGE_PATH =
+            System.getenv("ANALYSIS_STORAGE_PATH");
+    public final String BASE_URL =
+            System.getenv("BASE_URL");
 
-    private static String getEnv(String name, String defaultValue) {
-        String value = System.getenv(name);
-
-        return value != null && !value.isBlank()
-                ? value
-                : defaultValue;
-    }
 }

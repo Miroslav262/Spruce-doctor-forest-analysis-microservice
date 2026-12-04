@@ -1,5 +1,7 @@
 package classes;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import configuration.Configurator;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -8,6 +10,8 @@ import presentation.commands.*;
 import presentation.routing.ApiRouter;
 import presentation.routing.IApiRouter;
 import services.analysis.IForestAnalysisService;
+import services.source.AnalysisDataClient;
+import services.source.IAnalysisDataClient;
 
 @WebListener
 public class AppInitListener implements ServletContextListener {
@@ -23,6 +27,16 @@ public class AppInitListener implements ServletContextListener {
 
         try {
             app = new ApplicationFactory();
+
+            app.addSingleton(Configurator.class, new Configurator());
+            app.addSingleton(ObjectMapper.class, new ObjectMapper());
+
+            //Services
+            app.addSingleton(IAnalysisDataClient.class,
+                    new AnalysisDataClient(
+                            app.get(Configurator.class),
+                            app.get(ObjectMapper.class))
+            );
 
             // Commands
             app.addSingleton(
