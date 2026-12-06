@@ -3,15 +3,36 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+
     image: spruce-forest-analysis
     container_name: spruce-forest-analysis
+
     ports:
       - "3002:8080"
+
     environment:
-      BASE_URL: http://web-api:8080/spruce-doctor
+      MAIN_API_URL: "http://web-api:8080"
+      BASE_URL: "http://web-api:8080/spruce-doctor"
+
+      ANALYSIS_STORAGE_PATH: "/app/volume"
+
+      NDMI_HEALTHY_MIN: "0.50"
+      NDMI_EARLY_STRESS_MIN: "0.40"
+      NDMI_MODERATE_DECLINE_MIN: "0.30"
+
+      NDVI_HEALTHY_MIN: "0.60"
+      NDVI_EARLY_STRESS_MIN: "0.45"
+      NDVI_MODERATE_DECLINE_MIN: "0.30"
+
+    volumes:
+      - forest-analysis-data:/app/volume
+
     networks:
       - spruce-network
 
 networks:
   spruce-network:
     external: true
+
+volumes:
+  forest-analysis-data:

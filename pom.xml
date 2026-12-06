@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>spruce-doctor</groupId>
@@ -10,17 +11,26 @@
     <packaging>war</packaging>
 
     <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <gdal.version>3.13.3.653</gdal.version>
     </properties>
+
     <dependencies>
-        <!-- Source: https://mvnrepository.com/artifact/org.gdal/gdal -->
+        <!-- GDAL Java bindings -->
         <dependency>
-            <groupId>org.gdal</groupId>
+            <groupId>io.github.maxrev-dev</groupId>
             <artifactId>gdal</artifactId>
-            <version>3.10.1</version>
-            <type>pom</type>
+            <version>${gdal.version}</version>
+        </dependency>
+
+        <!-- GDAL native libraries for Linux x86_64 -->
+        <dependency>
+            <groupId>io.github.maxrev-dev</groupId>
+            <artifactId>gdal-natives</artifactId>
+            <version>${gdal.version}</version>
+            <classifier>linux-x86_64</classifier>
+            <scope>runtime</scope>
         </dependency>
 
         <dependency>
@@ -48,5 +58,23 @@
             <scope>provided</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <finalName>spruce-doctor</finalName>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>3.4.0</version>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>

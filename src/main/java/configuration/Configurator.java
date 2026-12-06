@@ -14,8 +14,8 @@ public class Configurator {
     public final double NDMI_EARLY_STRESS_MIN = Double.parseDouble(System.getenv("NDMI_EARLY_STRESS_MIN"));
     public final double NDMI_MODERATE_DECLINE_MIN = Double.parseDouble(System.getenv("NDMI_MODERATE_DECLINE_MIN"));
 
-    public final double NDVI_HEALTHY_MIN = Double.parseDouble(System.getenv("NDMI_HEALTHY_MIN"));
-    public final double NDVI_EARLY_STRESS_MIN = Double.parseDouble(System.getenv("NDMI_EARLY_STRESS_MIN"));
-    public final double NDVI_MODERATE_DECLINE_MIN = Double.parseDouble(System.getenv("NDMI_MODERATE_DECLINE_MIN"));
+    public final double NDVI_HEALTHY_MIN = Double.parseDouble(System.getenv("NDVI_HEALTHY_MIN"));
+    public final double NDVI_EARLY_STRESS_MIN = Double.parseDouble(System.getenv("NDVI_EARLY_STRESS_MIN"));
+    public final double NDVI_MODERATE_DECLINE_MIN = Double.parseDouble(System.getenv("NDVI_MODERATE_DECLINE_MIN"));
 
 }

@@ -11,6 +11,7 @@ import presentation.routing.ApiRouter;
 import presentation.routing.IApiRouter;
 import services.analysis.ForestAnalysisService;
 import services.analysis.IForestAnalysisService;
+import services.raster.GdalRuntime;
 import services.source.AnalysisDataClient;
 import services.source.IAnalysisDataClient;
 
@@ -27,7 +28,10 @@ public class AppInitListener implements ServletContextListener {
         );
 
         try {
+            GdalRuntime.initialize();
+
             app = new ApplicationFactory();
+
 
             app.addSingleton(Configurator.class, new Configurator());
             app.addSingleton(ObjectMapper.class, new ObjectMapper());
