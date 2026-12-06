@@ -16,7 +16,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
-public class GdalRasterProcessor {
+public class GdalRasterProcessor implements IForestRasterProcessor{
 
     private static final int BLOCK_ROWS = 256;
     private static final byte NO_DATA = (byte) 255;

@@ -11,16 +11,15 @@ public final class GdalRuntime {
 
     public static synchronized void initialize() {
 
-        Gdal.configureAll();
-
-        System.out.println(
-                "GDAL version: " + gdal.VersionInfo("RELEASE_NAME")
-        );
         if (initialized) {
             return;
         }
 
         Gdal.configureAll();
+
+        System.out.println(
+                "GDAL version: " + gdal.VersionInfo("RELEASE_NAME")
+        );
 
         initialized = true;
     }
