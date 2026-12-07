@@ -18,15 +18,9 @@ public interface IForestAnalysisService {
     List<ForestAnalysisResult> getResults(UUID analysisId)
             throws Exception;
 
-    Optional<ForestAnalysisResult> getResult(
-            UUID analysisId,
-            String name
-    ) throws Exception;
+    Optional<ForestAnalysisResult> getResult(UUID analysisId) throws Exception;
 
-    Optional<InputStream> openResult(
-            UUID analysisId,
-            String name
-    ) throws Exception;
+    Optional<InputStream> openResult(UUID analysisId) throws Exception;
 
     Optional<InputStream> openArchive(UUID analysisId)
             throws Exception;

@@ -131,13 +131,6 @@ public class AppInitListener implements ServletContextListener {
             );
 
             app.addSingleton(
-                    GetForestAnalysisArchiveCommand.class,
-                    new GetForestAnalysisArchiveCommand(
-                            app.get(IForestAnalysisService.class)
-                    )
-            );
-
-            app.addSingleton(
                     DeleteForestAnalysisCommand.class,
                     new DeleteForestAnalysisCommand(
                             app.get(IForestAnalysisService.class)
@@ -154,41 +147,18 @@ public class AppInitListener implements ServletContextListener {
             app.addSingleton(
                     IApiRouter.class,
                     new ApiRouter()
-                            .register(
-                                    "POST",
-                                    "/forest-analysis/{id}",
-                                    app.get(StartForestAnalysisCommand.class)
-                            )
-                            .register(
-                                    "GET",
-                                    "/forest-analysis/{id}/results/archive",
-                                    app.get(GetForestAnalysisArchiveCommand.class)
-                            )
-                            .register(
-                                    "GET",
-                                    "/forest-analysis/{id}/results/{name}",
-                                    app.get(GetForestAnalysisResultCommand.class)
-                            )
-                            .register(
-                                    "GET",
-                                    "/forest-analysis/{id}/results",
-                                    app.get(GetForestAnalysisResultsCommand.class)
-                            )
-                            .register(
-                                    "GET",
-                                    "/forest-analysis/{id}",
-                                    app.get(GetForestAnalysisCommand.class)
-                            )
-                            .register(
-                                    "DELETE",
-                                    "/forest-analysis/{id}",
-                                    app.get(DeleteForestAnalysisCommand.class)
-                            )
-                            .register(
-                                    "GET",
-                                    "/forest-analysis",
-                                    app.get(GetForestAnalysesCommand.class)
-                            )
+                            .register("POST", "/forest-analysis/{id}",
+                                    app.get(StartForestAnalysisCommand.class))
+                            .register("GET", "/forest-analysis/{id}",
+                                    app.get(GetForestAnalysisCommand.class))
+                            .register("GET", "/forest-analysis/{id}/result",
+                                    app.get(GetForestAnalysisResultCommand.class))
+                            .register("DELETE", "/forest-analysis/{id}",
+                                    app.get(DeleteForestAnalysisCommand.class))
+                            .register("GET", "/forest-analysis",
+                                    app.get(GetForestAnalysesCommand.class))
+                            .register("GET", "/api/forest-analysis/",
+                                    app.get(GetForestAnalysisResultsCommand.class))
             );
 
             ServletContext context = sce.getServletContext();

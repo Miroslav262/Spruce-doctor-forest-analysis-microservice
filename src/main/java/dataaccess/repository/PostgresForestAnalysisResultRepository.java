@@ -101,10 +101,7 @@ public class PostgresForestAnalysisResultRepository
     }
 
     @Override
-    public Optional<ForestAnalysisResult> findByName(
-            UUID analysisId,
-            String name
-    ) throws SQLException {
+    public Optional<ForestAnalysisResult> findByName(UUID analysisId) throws SQLException {
 
         if (analysisId == null) {
             throw new IllegalArgumentException(
@@ -112,14 +109,10 @@ public class PostgresForestAnalysisResultRepository
             );
         }
 
-        if (name == null || name.isBlank()) {
-            return Optional.empty();
-        }
-
         String sql = """
-                SELECT name, file_name, content_type, size
+                SELECT file_name, content_type, size
                 FROM forest_analysis_results
-                WHERE task_id = ? AND name = ?
+                WHERE task_id = ?
                 """;
 
         try (
@@ -128,7 +121,6 @@ public class PostgresForestAnalysisResultRepository
                         connection.prepareStatement(sql)
         ) {
             statement.setObject(1, analysisId);
-            statement.setString(2, name);
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {

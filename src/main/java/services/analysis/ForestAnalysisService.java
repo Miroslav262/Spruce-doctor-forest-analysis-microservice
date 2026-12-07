@@ -205,28 +205,15 @@ public class ForestAnalysisService
     }
 
     @Override
-    public Optional<ForestAnalysisResult> getResult(
-            UUID analysisId,
-            String name
-    ) throws Exception {
+    public Optional<ForestAnalysisResult> getResult(UUID analysisId) throws Exception {
 
         requireAnalysis(analysisId);
 
-        if (name == null || name.isBlank()) {
-            return Optional.empty();
-        }
-
-        return resultRepository.findByName(
-                analysisId,
-                name
-        );
+        return resultRepository.findByName(analysisId);
     }
 
     @Override
-    public Optional<InputStream> openResult(
-            UUID analysisId,
-            String name
-    ) throws Exception {
+    public Optional<InputStream> openResult(UUID analysisId) throws Exception {
 
         ForestAnalysisTask task = requireAnalysis(analysisId);
 
@@ -235,7 +222,7 @@ public class ForestAnalysisService
         }
 
         Optional<ForestAnalysisResult> result =
-                getResult(analysisId, name);
+                getResult(analysisId);
 
         if (result.isEmpty()) {
             return Optional.empty();

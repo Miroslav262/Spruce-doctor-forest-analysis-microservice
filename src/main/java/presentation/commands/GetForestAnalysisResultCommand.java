@@ -1,3 +1,4 @@
+
 package presentation.commands;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,18 +46,6 @@ public class GetForestAnalysisResultCommand implements ICommand {
             return;
         }
 
-        String name = parameters.get("name");
-
-        if (name == null || name.isBlank()) {
-            CommandResponse.sendError(
-                    response,
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    "INVALID_PARAMETER",
-                    "Result name is required"
-            );
-            return;
-        }
-
         if (forestAnalysisService.getAnalysis(analysisId).isEmpty()) {
             CommandResponse.sendError(
                     response,
@@ -68,14 +57,14 @@ public class GetForestAnalysisResultCommand implements ICommand {
         }
 
         Optional<ForestAnalysisResult> optionalResult =
-                forestAnalysisService.getResult(analysisId, name);
+                forestAnalysisService.getResult(analysisId);
 
         if (optionalResult.isEmpty()) {
             CommandResponse.sendError(
                     response,
                     HttpServletResponse.SC_NOT_FOUND,
                     "RESULT_NOT_FOUND",
-                    "Requested result not found"
+                    "Forest analysis result not found"
             );
             return;
         }
@@ -83,7 +72,7 @@ public class GetForestAnalysisResultCommand implements ICommand {
         ForestAnalysisResult result = optionalResult.get();
 
         Optional<InputStream> optionalStream =
-                forestAnalysisService.openResult(analysisId, name);
+                forestAnalysisService.openResult(analysisId);
 
         if (optionalStream.isEmpty()) {
             CommandResponse.sendError(

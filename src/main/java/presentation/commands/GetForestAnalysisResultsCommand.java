@@ -6,8 +6,8 @@ import models.ForestAnalysisResult;
 import presentation.routing.IApiRouter;
 import services.analysis.IForestAnalysisService;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public class GetForestAnalysisResultsCommand implements ICommand {
@@ -44,7 +44,10 @@ public class GetForestAnalysisResultsCommand implements ICommand {
             return;
         }
 
-        if (forestAnalysisService.getAnalysis(analysisId).isEmpty()) {
+        Optional<?> analysis =
+                forestAnalysisService.getAnalysis(analysisId);
+
+        if (analysis.isEmpty()) {
             CommandResponse.sendError(
                     response,
                     HttpServletResponse.SC_NOT_FOUND,
@@ -54,47 +57,41 @@ public class GetForestAnalysisResultsCommand implements ICommand {
             return;
         }
 
-        List<ForestAnalysisResult> results =
-                forestAnalysisService.getResults(analysisId);
+        Optional<ForestAnalysisResult> optionalResult =
+                forestAnalysisService.getResult(analysisId);
 
-        StringBuilder json = new StringBuilder("""
+        if (optionalResult.isEmpty()) {
+            CommandResponse.sendError(
+                    response,
+                    HttpServletResponse.SC_NOT_FOUND,
+                    "RESULT_NOT_FOUND",
+                    "Forest analysis result not found"
+            );
+            return;
+        }
+
+        ForestAnalysisResult result = optionalResult.get();
+
+        String json = """
                 {
                     "analysisId": "%s",
-                    "results": [
-                """.formatted(analysisId));
-
-        for (int i = 0; i < results.size(); i++) {
-
-            ForestAnalysisResult result = results.get(i);
-
-            if (i > 0) {
-                json.append(",");
-            }
-
-            json.append("""
-                    {
-                        "name": "%s",
+                    "result": {
                         "fileName": "%s",
                         "contentType": "%s",
                         "size": %d
                     }
-                    """.formatted(
-                    CommandResponse.escapeJson(result.name()),
-                    CommandResponse.escapeJson(result.fileName()),
-                    CommandResponse.escapeJson(result.contentType()),
-                    result.size()
-            ));
-        }
-
-        json.append("""
-                    ]
                 }
-                """);
+                """.formatted(
+                analysisId,
+                CommandResponse.escapeJson(result.fileName()),
+                CommandResponse.escapeJson(result.contentType()),
+                result.size()
+        );
 
         CommandResponse.sendJson(
                 response,
                 HttpServletResponse.SC_OK,
-                json.toString()
+                json
         );
     }
 }
