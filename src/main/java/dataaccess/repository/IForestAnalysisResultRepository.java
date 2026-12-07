@@ -1,7 +1,9 @@
 package dataaccess.repository;
 
 import models.ForestAnalysisResult;
+import models.ForestAnalysisTask;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,4 +25,5 @@ public interface IForestAnalysisResultRepository {
 
     void deleteByAnalysisId(UUID analysisId)
             throws Exception;
+    List<ForestAnalysisTask> findAll();
 }

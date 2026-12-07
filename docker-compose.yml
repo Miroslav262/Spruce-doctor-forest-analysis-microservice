@@ -11,10 +11,14 @@ services:
       - "3002:8080"
 
     environment:
-      MAIN_API_URL: "http://web-api:8080"
-      BASE_URL: "http://web-api:8080/spruce-doctor"
+      BASE_URL: http://localhost:3002
 
-      ANALYSIS_STORAGE_PATH: "/app/volume"
+      DB_URL: jdbc:postgresql://task-db:5432/spruce_doctor
+      DB_USERNAME: spruce_user
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+
+      WORK_DIRECTORY: /app/volume/work
+      ROOT_DIRECTORY: /app/volume/forest-analysis
 
       NDMI_HEALTHY_MIN: "0.50"
       NDMI_EARLY_STRESS_MIN: "0.40"
@@ -25,14 +29,20 @@ services:
       NDVI_MODERATE_DECLINE_MIN: "0.30"
 
     volumes:
-      - forest-analysis-data:/app/volume
+      - analysis_data:/app/volume
 
     networks:
       - spruce-network
 
+    restart: unless-stopped
+
+
 networks:
   spruce-network:
     external: true
+    name: spruce-network
 
 volumes:
-  forest-analysis-data:
+  analysis_data:
+    external: true
+    name: remote-start_analysis_data

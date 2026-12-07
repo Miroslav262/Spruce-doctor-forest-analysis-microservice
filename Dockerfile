@@ -5,11 +5,11 @@ WORKDIR /app
 
 COPY pom.xml .
 
-RUN mvn dependency:go-offline
+RUN mvn -B dependency:go-offline
 
 COPY src ./src
 
-RUN mvn clean package -DskipTests
+RUN mvn -B clean package -DskipTests
 
 
 FROM tomcat:11.0-jre21-temurin-noble
@@ -19,8 +19,8 @@ RUN rm -rf /usr/local/tomcat/webapps/*
 COPY context.xml /usr/local/tomcat/conf/context.xml
 
 COPY --from=builder \
-    /app/target/spruce-doctor.war \
-    /usr/local/tomcat/webapps/spruce-doctor.war
+   /app/target/spruce-doctor.war \
+   /usr/local/tomcat/webapps/ROOT.war
 
 EXPOSE 8080
 

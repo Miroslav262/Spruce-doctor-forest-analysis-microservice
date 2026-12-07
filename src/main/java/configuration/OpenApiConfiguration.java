@@ -89,6 +89,11 @@ public final class OpenApiConfiguration {
                 new PathItem()
                         .get(createGetArchiveOperation())
         );
+        paths.addPathItem(
+                "/api/forest-analysis",
+                new PathItem()
+                        .get(createGetAnalysesOperation())
+        );
 
         return paths;
     }
@@ -141,6 +146,34 @@ public final class OpenApiConfiguration {
                         .addApiResponse("400", errorResponse("Некорректный UUID"))
                         .addApiResponse("404", errorResponse("Задача не найдена"))
                         .addApiResponse("500", errorResponse("Внутренняя ошибка сервера"))
+                );
+    }
+    private static Operation createGetAnalysesOperation() {
+
+        return new Operation()
+                .tags(List.of("Forest Analysis"))
+                .summary("Получить список всех задач обработки")
+                .description("""
+                    Возвращает список всех задач forest-analysis,
+                    отсортированных по дате создания.
+                    """)
+                .operationId("getForestAnalyses")
+                .responses(new ApiResponses()
+                        .addApiResponse("200", new ApiResponse()
+                                .description("Список задач обработки")
+                                .content(new Content().addMediaType(
+                                        "application/json",
+                                        new MediaType().schema(
+                                                new ArraySchema().items(
+                                                        new Schema<>().$ref(
+                                                                "#/components/schemas/ForestAnalysisTask"
+                                                        )
+                                                )
+                                        )
+                                )))
+                        .addApiResponse("500", errorResponse(
+                                "Внутренняя ошибка сервера"
+                        ))
                 );
     }
 

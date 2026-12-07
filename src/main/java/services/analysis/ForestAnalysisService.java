@@ -486,4 +486,8 @@ public class ForestAnalysisService
             exception.printStackTrace();
         }
     }
+    @Override
+    public List<ForestAnalysisTask> getAnalyses() throws Exception {
+        return resultRepository.findAll();
+    }
 }

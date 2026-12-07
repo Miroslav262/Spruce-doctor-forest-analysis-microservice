@@ -1,6 +1,8 @@
 package dataaccess.repository;
 
 import models.ForestAnalysisResult;
+import models.ForestAnalysisStatus;
+import models.ForestAnalysisTask;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -178,5 +180,52 @@ public class PostgresForestAnalysisResultRepository
                 resultSet.getString("content_type"),
                 resultSet.getLong("size")
         );
+    }
+
+    private ForestAnalysisTask mapTask(ResultSet resultSet)
+            throws SQLException {
+
+        return new ForestAnalysisTask(
+                resultSet.getObject("id", UUID.class),
+                resultSet.getObject("source_analysis_id", UUID.class),
+                ForestAnalysisStatus.valueOf(
+                        resultSet.getString("status")
+                ),
+                resultSet.getTimestamp("created_at").toInstant(),
+                resultSet.getTimestamp("updated_at").toInstant(),
+                resultSet.getString("error_message")
+        );
+    }
+    @Override
+    public List<ForestAnalysisTask> findAll() {
+
+        String sql = """
+            SELECT
+                id,
+                source_analysis_id,
+                status,
+                error_message,
+                created_at,
+                updated_at
+            FROM forest_analysis_tasks
+            ORDER BY created_at DESC
+            """;
+
+        List<ForestAnalysisTask> tasks = new ArrayList<>();
+
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet resultSet = statement.executeQuery()
+        ) {
+            while (resultSet.next()) {
+                tasks.add(mapTask(resultSet));
+            }
+        }
+        catch (SQLException e){
+            System.out.println(e.getMessage());
+        }
+
+        return tasks;
     }
 }

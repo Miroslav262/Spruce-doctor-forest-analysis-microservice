@@ -136,6 +136,13 @@ public class AppInitListener implements ServletContextListener {
             );
 
             app.addSingleton(
+                    GetForestAnalysesCommand.class,
+                    new GetForestAnalysesCommand(
+                            app.get(IForestAnalysisService.class)
+                    )
+            );
+
+            app.addSingleton(
                     IApiRouter.class,
                     new ApiRouter()
                             .register(
@@ -167,6 +174,11 @@ public class AppInitListener implements ServletContextListener {
                                     "DELETE",
                                     "/forest-analysis/{id}",
                                     app.get(DeleteForestAnalysisCommand.class)
+                            )
+                            .register(
+                                    "GET",
+                                    "/forest-analysis",
+                                    app.get(GetForestAnalysesCommand.class)
                             )
             );
 

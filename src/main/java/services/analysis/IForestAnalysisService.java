@@ -33,4 +33,5 @@ public interface IForestAnalysisService {
 
     boolean deleteAnalysis(UUID analysisId)
             throws Exception;
+    List<ForestAnalysisTask> getAnalyses() throws Exception;
 }
