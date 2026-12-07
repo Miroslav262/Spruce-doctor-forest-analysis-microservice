@@ -1,3 +1,4 @@
+
 package configuration;
 
 import io.swagger.v3.oas.models.OpenAPI;
@@ -32,26 +33,30 @@ public final class OpenApiConfiguration {
                         Микросервис получает результаты спектрального анализа
                         из основного Spruce Doctor API и выполняет последующую
                         обработку GeoTIFF-файлов.
+
+                        Для каждой задачи обработки формируется один итоговый
+                        GeoTIFF-файл, содержащий результат классификации
+                        состояния лесного массива.
                         """)
                 .version("1.0.0")
         );
 
         openAPI.servers(List.of(
-                new Server().url(
-                        contextPath == null || contextPath.isBlank()
-                                ? "/"
-                                : contextPath
-                )
+                new Server().url("/api")
         ));
 
         openAPI.tags(List.of(
                 new Tag()
                         .name("Forest Analysis")
-                        .description("Управление задачами обработки лесных данных"),
+                        .description(
+                                "Управление задачами обработки лесных данных"
+                        ),
 
                 new Tag()
                         .name("Results")
-                        .description("Получение результатов обработки")
+                        .description(
+                                "Получение информации и файлов результатов обработки"
+                        )
         ));
 
         openAPI.paths(createPaths());
@@ -64,33 +69,32 @@ public final class OpenApiConfiguration {
 
         Paths paths = new Paths();
 
+        // Запуск обработки, получение информации и удаление задачи.
         paths.addPathItem(
-                "/api/forest-analysis/{id}",
+                "/forest-analysis/{id}",
                 new PathItem()
                         .post(createStartAnalysisOperation())
                         .get(createGetAnalysisOperation())
                         .delete(createDeleteAnalysisOperation())
         );
 
+        // Получение метаданных единственного результата.
         paths.addPathItem(
-                "/api/forest-analysis/{id}/results",
+                "/forest-analysis/{id}/info",
                 new PathItem()
-                        .get(createGetResultsOperation())
+                        .get(createGetResultInfoOperation())
         );
 
+        // Скачивание итогового GeoTIFF.
         paths.addPathItem(
-                "/api/forest-analysis/{id}/results/{name}",
+                "/forest-analysis/{id}/result",
                 new PathItem()
                         .get(createGetResultOperation())
         );
 
+        // Получение списка задач.
         paths.addPathItem(
-                "/api/forest-analysis/{id}/results/archive",
-                new PathItem()
-                        .get(createGetArchiveOperation())
-        );
-        paths.addPathItem(
-                "/api/forest-analysis",
+                "/forest-analysis",
                 new PathItem()
                         .get(createGetAnalysesOperation())
         );
@@ -121,10 +125,18 @@ public final class OpenApiConfiguration {
                                 "Задача обработки принята",
                                 "#/components/schemas/ForestAnalysisTask"
                         ))
-                        .addApiResponse("400", errorResponse("Некорректный UUID"))
-                        .addApiResponse("404", errorResponse("Исходная задача не найдена"))
-                        .addApiResponse("409", errorResponse("Исходный анализ ещё не завершён"))
-                        .addApiResponse("500", errorResponse("Внутренняя ошибка сервера"))
+                        .addApiResponse("400", errorResponse(
+                                "Некорректный UUID"
+                        ))
+                        .addApiResponse("404", errorResponse(
+                                "Исходная задача не найдена"
+                        ))
+                        .addApiResponse("409", errorResponse(
+                                "Исходный анализ ещё не завершён"
+                        ))
+                        .addApiResponse("500", errorResponse(
+                                "Внутренняя ошибка сервера"
+                        ))
                 );
     }
 
@@ -133,6 +145,10 @@ public final class OpenApiConfiguration {
         return new Operation()
                 .tags(List.of("Forest Analysis"))
                 .summary("Получить состояние обработки")
+                .description("""
+                        Возвращает информацию о задаче обработки,
+                        включая её статус и идентификатор исходного анализа.
+                        """)
                 .operationId("getForestAnalysis")
                 .parameters(List.of(uuidParameter(
                         "id",
@@ -143,20 +159,27 @@ public final class OpenApiConfiguration {
                                 "Информация о задаче",
                                 "#/components/schemas/ForestAnalysisTask"
                         ))
-                        .addApiResponse("400", errorResponse("Некорректный UUID"))
-                        .addApiResponse("404", errorResponse("Задача не найдена"))
-                        .addApiResponse("500", errorResponse("Внутренняя ошибка сервера"))
+                        .addApiResponse("400", errorResponse(
+                                "Некорректный UUID"
+                        ))
+                        .addApiResponse("404", errorResponse(
+                                "Задача не найдена"
+                        ))
+                        .addApiResponse("500", errorResponse(
+                                "Внутренняя ошибка сервера"
+                        ))
                 );
     }
+
     private static Operation createGetAnalysesOperation() {
 
         return new Operation()
                 .tags(List.of("Forest Analysis"))
                 .summary("Получить список всех задач обработки")
                 .description("""
-                    Возвращает список всех задач forest-analysis,
-                    отсортированных по дате создания.
-                    """)
+                        Возвращает список всех задач forest-analysis,
+                        отсортированных по дате создания.
+                        """)
                 .operationId("getForestAnalyses")
                 .responses(new ApiResponses()
                         .addApiResponse("200", new ApiResponse()
@@ -165,9 +188,10 @@ public final class OpenApiConfiguration {
                                         "application/json",
                                         new MediaType().schema(
                                                 new ArraySchema().items(
-                                                        new Schema<>().$ref(
-                                                                "#/components/schemas/ForestAnalysisTask"
-                                                        )
+                                                        new Schema<>()
+                                                                .$ref(
+                                                                        "#/components/schemas/ForestAnalysisTask"
+                                                                )
                                                 )
                                         )
                                 )))
@@ -177,31 +201,36 @@ public final class OpenApiConfiguration {
                 );
     }
 
-    private static Operation createGetResultsOperation() {
+    private static Operation createGetResultInfoOperation() {
 
         return new Operation()
                 .tags(List.of("Results"))
-                .summary("Получить список результатов обработки")
-                .operationId("getForestAnalysisResults")
+                .summary("Получить информацию о результате обработки")
+                .description("""
+                        Возвращает метаданные единственного результата
+                        обработки конкретной задачи.
+
+                        Результат представлен одним GeoTIFF-файлом.
+                        """)
+                .operationId("getForestAnalysisResultInfo")
                 .parameters(List.of(uuidParameter(
                         "id",
                         "Идентификатор задачи forest-analysis"
                 )))
                 .responses(new ApiResponses()
-                        .addApiResponse("200", new ApiResponse()
-                                .description("Список результатов")
-                                .content(new Content().addMediaType(
-                                        "application/json",
-                                        new MediaType().schema(
-                                                new ArraySchema().items(
-                                                        new Schema<>().$ref(
-                                                                "#/components/schemas/ForestAnalysisResult"
-                                                        )
-                                                )
-                                        )
-                                )))
-                        .addApiResponse("404", errorResponse("Задача не найдена"))
-                        .addApiResponse("500", errorResponse("Внутренняя ошибка сервера"))
+                        .addApiResponse("200", jsonResponse(
+                                "Информация о результате обработки",
+                                "#/components/schemas/ForestAnalysisResult"
+                        ))
+                        .addApiResponse("400", errorResponse(
+                                "Некорректный UUID"
+                        ))
+                        .addApiResponse("404", errorResponse(
+                                "Задача или результат не найдены"
+                        ))
+                        .addApiResponse("500", errorResponse(
+                                "Внутренняя ошибка сервера"
+                        ))
                 );
     }
 
@@ -209,24 +238,22 @@ public final class OpenApiConfiguration {
 
         return new Operation()
                 .tags(List.of("Results"))
-                .summary("Скачать отдельный результат обработки")
-                .description("Возвращает файл результата в формате GeoTIFF.")
+                .summary("Скачать результат обработки")
+                .description("""
+                        Возвращает итоговый файл обработки
+                        в формате GeoTIFF.
+
+                        Для каждой задачи формируется один файл,
+                        содержащий результат классификации состояния леса.
+                        """)
                 .operationId("getForestAnalysisResult")
-                .parameters(List.of(
-                        uuidParameter(
-                                "id",
-                                "Идентификатор задачи forest-analysis"
-                        ),
-                        new Parameter()
-                                .name("name")
-                                .in("path")
-                                .required(true)
-                                .description("Имя результата")
-                                .schema(new StringSchema())
-                ))
+                .parameters(List.of(uuidParameter(
+                        "id",
+                        "Идентификатор задачи forest-analysis"
+                )))
                 .responses(new ApiResponses()
                         .addApiResponse("200", new ApiResponse()
-                                .description("Файл GeoTIFF")
+                                .description("Итоговый файл GeoTIFF")
                                 .content(new Content().addMediaType(
                                         "image/tiff",
                                         new MediaType().schema(
@@ -234,33 +261,15 @@ public final class OpenApiConfiguration {
                                                         .format("binary")
                                         )
                                 )))
-                        .addApiResponse("404", errorResponse("Результат не найден"))
-                        .addApiResponse("500", errorResponse("Внутренняя ошибка сервера"))
-                );
-    }
-
-    private static Operation createGetArchiveOperation() {
-
-        return new Operation()
-                .tags(List.of("Results"))
-                .summary("Скачать архив результатов")
-                .operationId("getForestAnalysisArchive")
-                .parameters(List.of(uuidParameter(
-                        "id",
-                        "Идентификатор задачи forest-analysis"
-                )))
-                .responses(new ApiResponses()
-                        .addApiResponse("200", new ApiResponse()
-                                .description("ZIP-архив результатов")
-                                .content(new Content().addMediaType(
-                                        "application/zip",
-                                        new MediaType().schema(
-                                                new StringSchema().format("binary")
-                                        )
-                                )))
-                        .addApiResponse("404", errorResponse("Задача или архив не найдены"))
-                        .addApiResponse("409", errorResponse("Результаты ещё не готовы"))
-                        .addApiResponse("500", errorResponse("Внутренняя ошибка сервера"))
+                        .addApiResponse("400", errorResponse(
+                                "Некорректный UUID"
+                        ))
+                        .addApiResponse("404", errorResponse(
+                                "Результат не найден или ещё не готов"
+                        ))
+                        .addApiResponse("500", errorResponse(
+                                "Внутренняя ошибка сервера"
+                        ))
                 );
     }
 
@@ -269,6 +278,10 @@ public final class OpenApiConfiguration {
         return new Operation()
                 .tags(List.of("Forest Analysis"))
                 .summary("Удалить задачу обработки")
+                .description("""
+                        Удаляет задачу обработки, метаданные результата
+                        и соответствующий GeoTIFF-файл.
+                        """)
                 .operationId("deleteForestAnalysis")
                 .parameters(List.of(uuidParameter(
                         "id",
@@ -276,10 +289,18 @@ public final class OpenApiConfiguration {
                 )))
                 .responses(new ApiResponses()
                         .addApiResponse("204", new ApiResponse()
-                                .description("Задача и её результаты удалены"))
-                        .addApiResponse("400", errorResponse("Некорректный UUID"))
-                        .addApiResponse("404", errorResponse("Задача не найдена"))
-                        .addApiResponse("500", errorResponse("Внутренняя ошибка сервера"))
+                                .description(
+                                        "Задача и её результаты удалены"
+                                ))
+                        .addApiResponse("400", errorResponse(
+                                "Некорректный UUID"
+                        ))
+                        .addApiResponse("404", errorResponse(
+                                "Задача не найдена"
+                        ))
+                        .addApiResponse("500", errorResponse(
+                                "Внутренняя ошибка сервера"
+                        ))
                 );
     }
 
@@ -292,32 +313,40 @@ public final class OpenApiConfiguration {
                 new ObjectSchema()
                         .addProperty("id", new StringSchema()
                                 .format("uuid")
-                                .description("Идентификатор задачи обработки"))
+                                .description(
+                                        "Идентификатор задачи обработки"
+                                ))
                         .addProperty("sourceAnalysisId", new StringSchema()
                                 .format("uuid")
-                                .description("Идентификатор исходного анализа"))
+                                .description(
+                                        "Идентификатор исходного анализа"
+                                ))
                         .addProperty("status", new StringSchema()
                                 ._enum(List.of(
                                         "PENDING",
                                         "PROCESSING",
                                         "COMPLETED",
                                         "FAILED"
-                                )))
+                                ))
+                                .description("Статус обработки"))
                         .addProperty("createdAt", new StringSchema()
-                                .format("date-time"))
+                                .format("date-time")
+                                .description("Дата создания задачи"))
                         .addProperty("updatedAt", new StringSchema()
-                                .format("date-time"))
+                                .format("date-time")
+                                .description("Дата последнего обновления"))
                         .addProperty("errorMessage", new StringSchema()
-                                .nullable(true))
+                                .nullable(true)
+                                .description(
+                                        "Описание ошибки при неудачной обработке"
+                                ))
         );
 
         components.addSchemas(
                 "ForestAnalysisResult",
                 new ObjectSchema()
-                        .addProperty("name", new StringSchema()
-                                .description("Имя результата"))
                         .addProperty("fileName", new StringSchema()
-                                .description("Имя файла"))
+                                .description("Имя итогового GeoTIFF-файла"))
                         .addProperty("contentType", new StringSchema()
                                 .description("MIME-тип файла"))
                         .addProperty("size", new IntegerSchema()
@@ -341,6 +370,7 @@ public final class OpenApiConfiguration {
             String name,
             String description
     ) {
+
         return new Parameter()
                 .name(name)
                 .in("path")
@@ -353,6 +383,7 @@ public final class OpenApiConfiguration {
             String description,
             String schemaRef
     ) {
+
         return new ApiResponse()
                 .description(description)
                 .content(new Content().addMediaType(
@@ -364,6 +395,7 @@ public final class OpenApiConfiguration {
     }
 
     private static ApiResponse errorResponse(String description) {
+
         return jsonResponse(
                 description,
                 "#/components/schemas/Error"

@@ -195,8 +195,13 @@ public class ForestAnalysisService
 
         return taskRepository.findById(analysisId);
     }
+
     @Override
-    public List<ForestAnalysisResult> getResults(UUID analysisId)
+    public List<ForestAnalysisTask> getAnalyses() throws Exception {
+        return taskRepository.findAll();
+    }
+    @Override
+    public Optional<ForestAnalysisResult> getResult(UUID analysisId)
             throws Exception {
 
         requireAnalysis(analysisId);
@@ -205,36 +210,7 @@ public class ForestAnalysisService
     }
 
     @Override
-    public Optional<ForestAnalysisResult> getResult(UUID analysisId) throws Exception {
-
-        requireAnalysis(analysisId);
-
-        return resultRepository.findByName(analysisId);
-    }
-
-    @Override
-    public Optional<InputStream> openResult(UUID analysisId) throws Exception {
-
-        ForestAnalysisTask task = requireAnalysis(analysisId);
-
-        if (task.status() != ForestAnalysisStatus.COMPLETED) {
-            return Optional.empty();
-        }
-
-        Optional<ForestAnalysisResult> result =
-                getResult(analysisId);
-
-        if (result.isEmpty()) {
-            return Optional.empty();
-        }
-
-        return resultStorage.open(
-                analysisId,
-                result.get().fileName()
-        );
-    }
-    @Override
-    public Optional<InputStream> openArchive(UUID analysisId)
+    public Optional<InputStream> openResult(UUID analysisId)
             throws Exception {
 
         ForestAnalysisTask task = requireAnalysis(analysisId);
@@ -243,8 +219,15 @@ public class ForestAnalysisService
             return Optional.empty();
         }
 
-        return resultStorage.openArchive(analysisId);
+        Optional<ForestAnalysisResult> result = getResult(analysisId);
+
+        if (result.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return resultStorage.open(analysisId);
     }
+
     @Override
     public boolean deleteAnalysis(UUID analysisId)
             throws Exception {
@@ -350,13 +333,11 @@ public class ForestAnalysisService
 
                 resultStorage.save(
                         task.id(),
-                        resultFileName,
                         input
                 );
             }
 
             ForestAnalysisResult result = new ForestAnalysisResult(
-                    RESULT_NAME,
                     resultFileName,
                     RESULT_CONTENT_TYPE,
                     resultSize
@@ -472,9 +453,5 @@ public class ForestAnalysisService
         } catch (IOException exception) {
             exception.printStackTrace();
         }
-    }
-    @Override
-    public List<ForestAnalysisTask> getAnalyses() throws Exception {
-        return resultRepository.findAll();
     }
 }

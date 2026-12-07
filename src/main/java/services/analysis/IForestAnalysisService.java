@@ -15,15 +15,10 @@ public interface IForestAnalysisService {
 
     Optional<ForestAnalysisTask> getAnalysis(UUID analysisId)
             throws Exception;
-    List<ForestAnalysisResult> getResults(UUID analysisId)
-            throws Exception;
 
     Optional<ForestAnalysisResult> getResult(UUID analysisId) throws Exception;
 
     Optional<InputStream> openResult(UUID analysisId) throws Exception;
-
-    Optional<InputStream> openArchive(UUID analysisId)
-            throws Exception;
 
     boolean deleteAnalysis(UUID analysisId)
             throws Exception;

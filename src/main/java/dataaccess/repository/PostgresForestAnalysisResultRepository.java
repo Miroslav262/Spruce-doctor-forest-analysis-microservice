@@ -1,27 +1,25 @@
+
 package dataaccess.repository;
 
 import dataaccess.connection.IDbConnectionFactory;
 import models.ForestAnalysisResult;
-import models.ForestAnalysisStatus;
-import models.ForestAnalysisTask;
 
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
+
 import java.util.Optional;
 import java.util.UUID;
 
 public class PostgresForestAnalysisResultRepository
         implements IForestAnalysisResultRepository {
 
-
     private final IDbConnectionFactory connectionFactory;
 
-    public PostgresForestAnalysisResultRepository(IDbConnectionFactory connectionFactory) {
+    public PostgresForestAnalysisResultRepository(
+            IDbConnectionFactory connectionFactory
+    ) {
         this.connectionFactory = connectionFactory;
     }
 
@@ -40,12 +38,16 @@ public class PostgresForestAnalysisResultRepository
         String sql = """
                 INSERT INTO forest_analysis_results (
                     task_id,
-                    name,
                     file_name,
                     content_type,
                     size
                 )
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (task_id)
+                DO UPDATE SET
+                    file_name = EXCLUDED.file_name,
+                    content_type = EXCLUDED.content_type,
+                    size = EXCLUDED.size
                 """;
 
         try (
@@ -54,54 +56,18 @@ public class PostgresForestAnalysisResultRepository
                         connection.prepareStatement(sql)
         ) {
             statement.setObject(1, analysisId);
-            statement.setString(2, result.name());
-            statement.setString(3, result.fileName());
-            statement.setString(4, result.contentType());
-            statement.setLong(5, result.size());
+            statement.setString(2, result.fileName());
+            statement.setString(3, result.contentType());
+            statement.setLong(4, result.size());
 
             statement.executeUpdate();
         }
     }
 
     @Override
-    public List<ForestAnalysisResult> findByAnalysisId(
+    public Optional<ForestAnalysisResult> findByAnalysisId(
             UUID analysisId
     ) throws SQLException {
-
-        if (analysisId == null) {
-            throw new IllegalArgumentException(
-                    "Analysis ID cannot be null"
-            );
-        }
-
-        String sql = """
-                SELECT name, file_name, content_type, size
-                FROM forest_analysis_results
-                WHERE task_id = ?
-                ORDER BY created_at, id
-                """;
-
-        List<ForestAnalysisResult> results = new ArrayList<>();
-
-        try (
-                Connection connection = connectionFactory.getConnection();
-                PreparedStatement statement =
-                        connection.prepareStatement(sql)
-        ) {
-            statement.setObject(1, analysisId);
-
-            try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next()) {
-                    results.add(mapResult(resultSet));
-                }
-            }
-        }
-
-        return results;
-    }
-
-    @Override
-    public Optional<ForestAnalysisResult> findByName(UUID analysisId) throws SQLException {
 
         if (analysisId == null) {
             throw new IllegalArgumentException(
@@ -123,8 +89,15 @@ public class PostgresForestAnalysisResultRepository
             statement.setObject(1, analysisId);
 
             try (ResultSet resultSet = statement.executeQuery()) {
+
                 if (resultSet.next()) {
-                    return Optional.of(mapResult(resultSet));
+                    return Optional.of(
+                            new ForestAnalysisResult(
+                                    resultSet.getString("file_name"),
+                                    resultSet.getString("content_type"),
+                                    resultSet.getLong("size")
+                            )
+                    );
                 }
             }
         }
@@ -156,64 +129,5 @@ public class PostgresForestAnalysisResultRepository
             statement.setObject(1, analysisId);
             statement.executeUpdate();
         }
-    }
-
-    private ForestAnalysisResult mapResult(
-            ResultSet resultSet
-    ) throws SQLException {
-
-        return new ForestAnalysisResult(
-                resultSet.getString("name"),
-                resultSet.getString("file_name"),
-                resultSet.getString("content_type"),
-                resultSet.getLong("size")
-        );
-    }
-
-    private ForestAnalysisTask mapTask(ResultSet resultSet)
-            throws SQLException {
-
-        return new ForestAnalysisTask(
-                resultSet.getObject("id", UUID.class),
-                resultSet.getObject("source_analysis_id", UUID.class),
-                ForestAnalysisStatus.valueOf(
-                        resultSet.getString("status")
-                ),
-                resultSet.getTimestamp("created_at").toInstant(),
-                resultSet.getTimestamp("updated_at").toInstant(),
-                resultSet.getString("error_message")
-        );
-    }
-    @Override
-    public List<ForestAnalysisTask> findAll() {
-
-        String sql = """
-            SELECT
-                id,
-                source_analysis_id,
-                status,
-                error_message,
-                created_at,
-                updated_at
-            FROM forest_analysis_tasks
-            ORDER BY created_at DESC
-            """;
-
-        List<ForestAnalysisTask> tasks = new ArrayList<>();
-
-        try (
-                Connection connection = connectionFactory.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql);
-                ResultSet resultSet = statement.executeQuery()
-        ) {
-            while (resultSet.next()) {
-                tasks.add(mapTask(resultSet));
-            }
-        }
-        catch (SQLException e){
-            System.out.println(e.getMessage());
-        }
-
-        return tasks;
     }
 }

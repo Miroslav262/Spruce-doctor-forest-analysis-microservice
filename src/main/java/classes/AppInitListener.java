@@ -151,14 +151,14 @@ public class AppInitListener implements ServletContextListener {
                                     app.get(StartForestAnalysisCommand.class))
                             .register("GET", "/forest-analysis/{id}",
                                     app.get(GetForestAnalysisCommand.class))
+                            .register("GET", "/forest-analysis/{id}/info",
+                                    app.get(GetForestAnalysisResultsCommand.class))
                             .register("GET", "/forest-analysis/{id}/result",
                                     app.get(GetForestAnalysisResultCommand.class))
                             .register("DELETE", "/forest-analysis/{id}",
                                     app.get(DeleteForestAnalysisCommand.class))
                             .register("GET", "/forest-analysis",
                                     app.get(GetForestAnalysesCommand.class))
-                            .register("GET", "/api/forest-analysis/",
-                                    app.get(GetForestAnalysisResultsCommand.class))
             );
 
             ServletContext context = sce.getServletContext();

@@ -1,9 +1,7 @@
-
 package dataaccess.storage;
 
 import configuration.Configurator;
 
-import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -14,28 +12,27 @@ import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 public class DiskForestAnalysisResultStorage
         implements IForestAnalysisResultStorage {
 
+    private static final String FILE_EXTENSION = ".geotiff";
+
     private final Path rootDirectory;
 
     public DiskForestAnalysisResultStorage(Configurator configurator) {
-
-        this.rootDirectory = Path.of(configurator.ROOT_DIRECTORY);
+        this.rootDirectory = Path.of(configurator.ROOT_DIRECTORY)
+                .toAbsolutePath()
+                .normalize();
     }
 
     @Override
     public void save(
             UUID analysisId,
-            String fileName,
             InputStream input
     ) throws IOException {
 
         validateAnalysisId(analysisId);
-        validateFileName(fileName);
 
         if (input == null) {
             throw new IllegalArgumentException(
@@ -43,11 +40,13 @@ public class DiskForestAnalysisResultStorage
             );
         }
 
-        Path taskDirectory = getTaskDirectory(analysisId);
+        Files.createDirectories(rootDirectory);
 
+        Path taskDirectory = getTaskDirectory(analysisId);
         Files.createDirectories(taskDirectory);
 
-        Path targetFile = taskDirectory.resolve(fileName);
+        Path targetFile = getResultFile(analysisId);
+
         Path temporaryFile = Files.createTempFile(
                 taskDirectory,
                 ".upload-",
@@ -63,32 +62,24 @@ public class DiskForestAnalysisResultStorage
 
             moveFile(temporaryFile, targetFile);
 
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
             Files.deleteIfExists(temporaryFile);
             throw e;
         }
     }
 
     @Override
-    public Optional<InputStream> open(
-            UUID analysisId,
-            String fileName
-    ) throws IOException {
+    public Optional<InputStream> open(UUID analysisId)
+            throws IOException {
 
         validateAnalysisId(analysisId);
-        validateFileName(fileName);
 
-        Path file = getTaskDirectory(analysisId)
-                .resolve(fileName)
-                .normalize();
+        Path file = getResultFile(analysisId);
 
-        if (!file.startsWith(getTaskDirectory(analysisId))) {
-            throw new IllegalArgumentException(
-                    "Invalid file path"
-            );
-        }
-
-        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+        if (!Files.isRegularFile(
+                file,
+                LinkOption.NOFOLLOW_LINKS
+        )) {
             return Optional.empty();
         }
 
@@ -96,89 +87,16 @@ public class DiskForestAnalysisResultStorage
     }
 
     @Override
-    public Optional<InputStream> openArchive(
-            UUID analysisId
-    ) throws IOException {
-
-        validateAnalysisId(analysisId);
-
-        Path taskDirectory = getTaskDirectory(analysisId);
-
-        if (!Files.isDirectory(taskDirectory)) {
-            return Optional.empty();
-        }
-
-        Path archiveFile = Files.createTempFile(
-                rootDirectory,
-                "forest-" + analysisId + "-",
-                ".zip"
-        );
-
-        boolean archiveCreated = false;
-
-        try {
-            try (ZipOutputStream zipOutputStream =
-                         new ZipOutputStream(
-                                 Files.newOutputStream(archiveFile)
-                         )) {
-
-                try (var paths = Files.walk(taskDirectory)) {
-                    for (Path path : paths
-                            .filter(p -> Files.isRegularFile(
-                                    p,
-                                    LinkOption.NOFOLLOW_LINKS
-                            ))
-                            .toList()) {
-
-                        String entryName = taskDirectory
-                                .relativize(path)
-                                .toString()
-                                .replace('\\', '/');
-
-                        zipOutputStream.putNextEntry(
-                                new ZipEntry(entryName)
-                        );
-
-                        Files.copy(path, zipOutputStream);
-
-                        zipOutputStream.closeEntry();
-                    }
-                }
-            }
-
-            if (Files.size(archiveFile) == 0) {
-                return Optional.empty();
-            }
-
-            archiveCreated = true;
-
-            InputStream input = Files.newInputStream(archiveFile);
-
-            return Optional.of(new FilterInputStream(input) {
-                @Override
-                public void close() throws IOException {
-                    try {
-                        super.close();
-                    } finally {
-                        Files.deleteIfExists(archiveFile);
-                    }
-                }
-            });
-
-        } finally {
-            if (!archiveCreated) {
-                Files.deleteIfExists(archiveFile);
-            }
-        }
-    }
-
-    @Override
     public void delete(UUID analysisId) throws IOException {
+
         validateAnalysisId(analysisId);
 
         Path taskDirectory = getTaskDirectory(analysisId);
 
-        if (!Files.exists(taskDirectory)) {
+        if (!Files.exists(
+                taskDirectory,
+                LinkOption.NOFOLLOW_LINKS
+        )) {
             return;
         }
 
@@ -197,24 +115,16 @@ public class DiskForestAnalysisResultStorage
                 .normalize();
     }
 
+    private Path getResultFile(UUID analysisId) {
+        return getTaskDirectory(analysisId)
+                .resolve(analysisId + FILE_EXTENSION)
+                .normalize();
+    }
+
     private void validateAnalysisId(UUID analysisId) {
         if (analysisId == null) {
             throw new IllegalArgumentException(
                     "Analysis ID cannot be null"
-            );
-        }
-    }
-
-    private void validateFileName(String fileName) {
-        if (fileName == null || fileName.isBlank()
-                || fileName.equals(".")
-                || fileName.equals("..")
-                || fileName.contains("/")
-                || fileName.contains("\\")
-                || fileName.contains("\0")) {
-
-            throw new IllegalArgumentException(
-                    "Invalid file name"
             );
         }
     }
