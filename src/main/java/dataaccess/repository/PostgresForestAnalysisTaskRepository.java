@@ -1,6 +1,7 @@
 
 package dataaccess.repository;
 
+import dataaccess.connection.IDbConnectionFactory;
 import models.ForestAnalysisTask;
 import models.ForestAnalysisStatus;
 
@@ -16,16 +17,10 @@ import java.util.UUID;
 public class PostgresForestAnalysisTaskRepository
         implements IForestAnalysisTaskRepository {
 
-    private final DataSource dataSource;
+    private final IDbConnectionFactory connectionFactory;
 
-    public PostgresForestAnalysisTaskRepository(DataSource dataSource) {
-        if (dataSource == null) {
-            throw new IllegalArgumentException(
-                    "DataSource cannot be null"
-            );
-        }
-
-        this.dataSource = dataSource;
+    public PostgresForestAnalysisTaskRepository(IDbConnectionFactory connectionFactory) {
+        this.connectionFactory = connectionFactory;
     }
 
     @Override
@@ -54,7 +49,7 @@ public class PostgresForestAnalysisTaskRepository
                 """;
 
         try (
-                Connection connection = dataSource.getConnection();
+                Connection connection = connectionFactory.getConnection();
                 PreparedStatement statement =
                         connection.prepareStatement(sql)
         ) {
@@ -97,7 +92,7 @@ public class PostgresForestAnalysisTaskRepository
                 """;
 
         try (
-                Connection connection = dataSource.getConnection();
+                Connection connection = connectionFactory.getConnection();
                 PreparedStatement statement =
                         connection.prepareStatement(sql)
         ) {
@@ -125,7 +120,7 @@ public class PostgresForestAnalysisTaskRepository
                 """;
 
         try (
-                Connection connection = dataSource.getConnection();
+                Connection connection = connectionFactory.getConnection();
                 PreparedStatement statement =
                         connection.prepareStatement(sql)
         ) {

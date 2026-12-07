@@ -3,6 +3,8 @@ package classes;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import configuration.Configurator;
 import configuration.DatabaseDataSourceFactory;
+import dataaccess.connection.IDbConnectionFactory;
+import dataaccess.connection.PostgresConnectionFactory;
 import dataaccess.repository.IForestAnalysisResultRepository;
 import dataaccess.repository.IForestAnalysisTaskRepository;
 import dataaccess.repository.PostgresForestAnalysisResultRepository;
@@ -53,6 +55,13 @@ public class AppInitListener implements ServletContextListener {
                     DatabaseDataSourceFactory.create(app.get(Configurator.class))
             );
 
+            app.addSingleton(
+                    IDbConnectionFactory.class,
+                    new PostgresConnectionFactory(
+                            app.get(Configurator.class)
+                    )
+            );
+
             //Repositories
             app.addSingleton(IForestAnalysisResultStorage.class,
                     new DiskForestAnalysisResultStorage(app.get(Configurator.class)
@@ -60,12 +69,12 @@ public class AppInitListener implements ServletContextListener {
             );
             app.addSingleton(IForestAnalysisTaskRepository.class,
                     new PostgresForestAnalysisTaskRepository(
-                            app.get(DataSource.class)
+                            app.get(IDbConnectionFactory.class)
                     )
             );
             app.addSingleton(IForestAnalysisResultRepository.class,
                     new PostgresForestAnalysisResultRepository(
-                            app.get(DataSource.class)
+                            app.get(IDbConnectionFactory.class)
                     )
             );
             //Services

@@ -1,5 +1,6 @@
 package dataaccess.repository;
 
+import dataaccess.connection.IDbConnectionFactory;
 import models.ForestAnalysisResult;
 import models.ForestAnalysisStatus;
 import models.ForestAnalysisTask;
@@ -17,16 +18,11 @@ import java.util.UUID;
 public class PostgresForestAnalysisResultRepository
         implements IForestAnalysisResultRepository {
 
-    private final DataSource dataSource;
 
-    public PostgresForestAnalysisResultRepository(DataSource dataSource) {
-        if (dataSource == null) {
-            throw new IllegalArgumentException(
-                    "DataSource cannot be null"
-            );
-        }
+    private final IDbConnectionFactory connectionFactory;
 
-        this.dataSource = dataSource;
+    public PostgresForestAnalysisResultRepository(IDbConnectionFactory connectionFactory) {
+        this.connectionFactory = connectionFactory;
     }
 
     @Override
@@ -53,7 +49,7 @@ public class PostgresForestAnalysisResultRepository
                 """;
 
         try (
-                Connection connection = dataSource.getConnection();
+                Connection connection = connectionFactory.getConnection();
                 PreparedStatement statement =
                         connection.prepareStatement(sql)
         ) {
@@ -88,7 +84,7 @@ public class PostgresForestAnalysisResultRepository
         List<ForestAnalysisResult> results = new ArrayList<>();
 
         try (
-                Connection connection = dataSource.getConnection();
+                Connection connection = connectionFactory.getConnection();
                 PreparedStatement statement =
                         connection.prepareStatement(sql)
         ) {
@@ -127,7 +123,7 @@ public class PostgresForestAnalysisResultRepository
                 """;
 
         try (
-                Connection connection = dataSource.getConnection();
+                Connection connection = connectionFactory.getConnection();
                 PreparedStatement statement =
                         connection.prepareStatement(sql)
         ) {
@@ -161,7 +157,7 @@ public class PostgresForestAnalysisResultRepository
                 """;
 
         try (
-                Connection connection = dataSource.getConnection();
+                Connection connection = connectionFactory.getConnection();
                 PreparedStatement statement =
                         connection.prepareStatement(sql)
         ) {
@@ -214,7 +210,7 @@ public class PostgresForestAnalysisResultRepository
         List<ForestAnalysisTask> tasks = new ArrayList<>();
 
         try (
-                Connection connection = dataSource.getConnection();
+                Connection connection = connectionFactory.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql);
                 ResultSet resultSet = statement.executeQuery()
         ) {
