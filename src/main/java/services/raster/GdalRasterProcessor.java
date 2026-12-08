@@ -1,14 +1,13 @@
 package services.raster;
 
-import org.gdal.gdal.Band;
-import org.gdal.gdal.Dataset;
-import org.gdal.gdal.Driver;
-import org.gdal.gdal.gdal;
+import configuration.Configurator;
+import org.gdal.gdal.*;
 import org.gdal.gdalconst.gdalconstConstants;
 import org.gdal.osr.SpatialReference;
 
 import services.classification.*;
 
+import java.awt.*;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -22,9 +21,11 @@ public class GdalRasterProcessor implements IForestRasterProcessor{
     private static final byte NO_DATA = (byte) 255;
 
     private final IForestRiskClassifier classifier;
+    private final Configurator configurator;
 
     public GdalRasterProcessor(
-            IForestRiskClassifier classifier
+            IForestRiskClassifier classifier,
+            Configurator configurator
     ) {
         if (classifier == null) {
             throw new IllegalArgumentException(
@@ -33,7 +34,7 @@ public class GdalRasterProcessor implements IForestRasterProcessor{
         }
 
         this.classifier = classifier;
-
+        this.configurator = configurator;
         GdalRuntime.initialize();
     }
 
@@ -309,7 +310,14 @@ public class GdalRasterProcessor implements IForestRasterProcessor{
 
         Band outputBand = output.GetRasterBand(1);
 
-        outputBand.SetNoDataValue(255);
+        if (outputBand == null) {
+            output.delete();
+            throw new IOException("Cannot get output raster band");
+        }
+
+        outputBand.SetNoDataValue(NO_DATA);
+
+        applyColorTable(outputBand);
 
         return output;
     }
@@ -410,6 +418,33 @@ public class GdalRasterProcessor implements IForestRasterProcessor{
 
         return noData == null ||
                 Double.compare(value, noData) != 0;
+    }
+
+    private void applyColorTable(Band band) throws IOException {
+        ColorTable colorTable = new ColorTable(gdalconstConstants.GPI_RGB);
+
+        try {
+            colorTable.SetColorEntry(0, configurator.GREEN);
+            colorTable.SetColorEntry(1, configurator.YELLOW);
+            colorTable.SetColorEntry(2, configurator.ORANGE);
+            colorTable.SetColorEntry(3, configurator.RED);
+
+            int result = band.SetRasterColorTable(colorTable);
+
+            if (result != gdalconstConstants.CE_None) {
+                throw new IOException("Failed to set raster color table");
+            }
+
+            result = band.SetRasterColorInterpretation(
+                    gdalconstConstants.GCI_PaletteIndex
+            );
+
+            if (result != gdalconstConstants.CE_None) {
+                throw new IOException("Failed to set raster color interpretation");
+            }
+        } finally {
+            colorTable.delete();
+        }
     }
 
     private record RasterInput(

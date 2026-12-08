@@ -82,7 +82,8 @@ public class AppInitListener implements ServletContextListener {
                     new GdalRasterProcessor(
                             new WeightedRiskClassifier(
                                     ClassificationProfile.defaultProfile(app.get(Configurator.class))
-                            )
+                            ),
+                            app.get(Configurator.class)
                     )
             );
             app.addSingleton(IAnalysisDataClient.class,
